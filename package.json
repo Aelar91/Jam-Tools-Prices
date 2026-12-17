@@ -1,0 +1,8 @@
+{
+  "name": "jam-tools-prices",
+  "private": true,
+  "description": "Jam Tools Prices: a month of Auction House prices for the WoW: Forever add-on Jam Tools, made every day.",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  }
+}

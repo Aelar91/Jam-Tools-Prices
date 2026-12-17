@@ -1,0 +1,10 @@
+# /etc/systemd/system/jam-tools-prices.timer: every day at 06:30 UTC, after Raid Tools' own runs at 04:00 and 05:00.
+[Unit]
+Description=Jam Tools Prices, every day
+
+[Timer]
+OnCalendar=*-*-* 06:30:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

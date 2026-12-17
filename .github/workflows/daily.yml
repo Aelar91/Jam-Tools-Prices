@@ -1,0 +1,56 @@
+# Takes the build the server sent today (branch `builds`), checks it, and puts it on CurseForge once.
+# It fails, and GitHub emails the owner, when the build is missing, late or wrong, or CurseForge refuses it.
+# The second time of day is for a GitHub run that was skipped, or a first one that failed; it uploads nothing twice.
+name: Daily prices
+on:
+  schedule:
+    - cron: '17 7 * * *'
+    - cron: '43 9 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: daily
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - name: Get the build the server sent
+        run: |
+          mkdir out
+          if [ -n "$(git ls-remote --heads origin builds)" ]; then
+            git fetch -q --depth 1 origin builds
+            git archive FETCH_HEAD | tar x -C out
+          fi
+      - name: Check it
+        id: check
+        run: node tools/publish.js check out
+      - name: Delete a late build before its prices pass 30 days
+        if: always() && steps.check.outputs.purge == 'true'
+        run: git push origin --delete builds
+      - name: Is it on CurseForge already?
+        id: there
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          there=$(git ls-remote --tags origin "curseforge-$VERSION")
+          [ -z "$there" ] || { echo "done=true" >> "$GITHUB_OUTPUT"; echo "$VERSION is on CurseForge already."; }
+      - name: Not set up for CurseForge yet
+        if: vars.CURSEFORGE_PROJECT_ID == ''
+        run: echo "::notice::The build is good. Nothing was uploaded, because the variable CURSEFORGE_PROJECT_ID is not set."
+      - name: Put it on CurseForge
+        if: vars.CURSEFORGE_PROJECT_ID != '' && steps.there.outputs.done != 'true'
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          JAM_TOOLS_SLUG: ${{ vars.JAM_TOOLS_SLUG }}
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          node tools/publish.js upload out
+          # a mark (on the code, no prices) that this version is up; the marks before it go
+          old=$(git ls-remote --tags origin 'curseforge-*' | awk '{print $2}')
+          git push -q origin "HEAD:refs/tags/curseforge-$VERSION"
+          [ -z "$old" ] || git push -q origin --delete $old

@@ -1,0 +1,7 @@
+secrets/
+build/
+out/
+data/price-snaps/
+data/server-snaps/
+node_modules/
+*.zip

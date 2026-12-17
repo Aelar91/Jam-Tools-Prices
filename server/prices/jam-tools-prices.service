@@ -1,0 +1,12 @@
+# /etc/systemd/system/jam-tools-prices.service on vps-public: one build of Jam Tools Prices (jam-tools-prices.sh).
+[Unit]
+Description=Jam Tools Prices, the daily build
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/jam-tools-prices
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=45min
