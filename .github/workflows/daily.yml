@@ -36,7 +36,7 @@ jobs:
         env:
           VERSION: ${{ steps.check.outputs.version }}
         run: |
-          there=$(git ls-remote --tags origin "curseforge-$VERSION")
+          there=$(git ls-remote origin "refs/curseforge/$VERSION")
           [ -z "$there" ] || { echo "done=true" >> "$GITHUB_OUTPUT"; echo "$VERSION is on CurseForge already."; }
       - name: Not set up for CurseForge yet
         if: vars.CURSEFORGE_PROJECT_ID == ''
@@ -50,7 +50,8 @@ jobs:
           VERSION: ${{ steps.check.outputs.version }}
         run: |
           node tools/publish.js upload out
-          # a mark (on the code, no prices) that this version is up; the marks before it go
-          old=$(git ls-remote --tags origin 'curseforge-*' | awk '{print $2}')
-          git push -q origin "HEAD:refs/tags/curseforge-$VERSION"
+          # a mark (on the code, no prices) that this version is up; the marks before it go.
+          # (not a tag: CurseForge's own packager, if it is ever linked, would make a release of the code from one)
+          old=$(git ls-remote origin 'refs/curseforge/*' | awk '{print $2}')
+          git push -q origin "HEAD:refs/curseforge/$VERSION"
           [ -z "$old" ] || git push -q origin --delete $old

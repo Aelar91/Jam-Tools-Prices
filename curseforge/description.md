@@ -10,7 +10,8 @@ On authors.curseforge.com:
 2. Fill in the boxes from this file. Paste the Description section below, with the privacy policy (`privacy.md`) at its end.
 3. Visibility: the same as Jam Tools (Unlisted).
 4. **Reward points: off** for this project. Blizzard's API terms allow no earning from the data.
-5. Leave the project's source and packager settings empty: GitHub sends the finished file itself.
+5. Source: `https://github.com/Aelar91/Jam-Tools-Prices` may go in as a plain link. No webhook and no automatic packaging:
+   GitHub sends the finished file itself.
 6. Make an API token (Settings, API tokens).
 
 On github.com/Aelar91/Jam-Tools-Prices, Settings, Secrets and variables, Actions:

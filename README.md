@@ -16,7 +16,7 @@ The prices are from Blizzard Entertainment's API.
    add-on in a container with no network, and pushes it to the branch `builds` here (`push.sh`).
 2. **07:17 UTC, on GitHub** (`.github/workflows/daily.yml`): takes that build and checks it: sha256, both folders, made today, no
    price over 30 days old. Then it uploads it to CurseForge with its changelog. It looks again at 09:43, and uploads nothing twice:
-   a tag `curseforge-<version>` marks the one that is up.
+   a ref `refs/curseforge/<version>` (not a tag) marks the one that is up.
 
 Newest build: the `builds` branch (`latest.json`, the zip, the changelog `.md`).
 
@@ -31,6 +31,9 @@ there, then Actions > Daily prices > Run workflow. The one thing that sends no e
 | Secret | `CURSEFORGE_TOKEN` | from authors.curseforge.com, API tokens |
 | Variable | `CURSEFORGE_PROJECT_ID` | Jam Tools Prices' project number. **Until this is set, nothing is uploaded** |
 | Variable | `JAM_TOOLS_SLUG` | the last part of Jam Tools' CurseForge address, so each file names it as required |
+
+The repository is public, so it can be named as the source on CurseForge. **Don't add CurseForge's webhook** here: its packager would
+release this code in place of the add-on.
 
 To stop uploads, delete `CURSEFORGE_PROJECT_ID`. Deploy keys: one, `jam-tools-prices`, with write access; its private half is only
 on the server. Whoever has it can change this repository, so can also reach the CurseForge token.
