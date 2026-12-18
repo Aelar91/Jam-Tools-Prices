@@ -30,7 +30,7 @@ there, then Actions > Prices > Run workflow. The one thing that sends no email i
 
 | | Name | What |
 |---|---|---|
-| Secret | `CURSEFORGE_TOKEN` | from authors.curseforge.com, API tokens |
+| Secret, in the environment `CURSEFORGE_TOKEN` (Settings > Environments) | `CURSEFORGE_TOKEN` | from authors.curseforge.com, API tokens |
 | Variable | `CURSEFORGE_PROJECT_ID` | Jam Tools Prices' project number. **Until this is set, nothing is uploaded** |
 | Variable | `JAM_TOOLS_SLUG` | the last part of Jam Tools' CurseForge address, so each file names it as required |
 
