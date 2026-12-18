@@ -1,7 +1,7 @@
 # Jam Tools Prices
 
 A month of Auction House prices for the World of Warcraft: Forever add-on **Jam Tools**: EU, PvE, Horde. It is an add-on of its
-own so that new prices every day don't mean a new Jam Tools every day. On its own it shows nothing.
+own so that new prices twice a day don't mean a new Jam Tools each time. On its own it shows nothing.
 
 One zip, two folders. Jam Tools reads them, so their format must not change without it:
 
@@ -10,19 +10,21 @@ One zip, two folders. Jam Tools reads them, so their format must not change with
 
 The prices are from Blizzard Entertainment's API.
 
-## Every day
+## Twice a day (UK time, summer and winter)
 
-1. **06:30 UTC, on the Raid Tools server** (`server/prices/`): reads Raid Tools' price history (read-only), builds and checks the
+1. **04:40 and 16:40, on the Raid Tools server** (`server/prices/`): reads Raid Tools' price history (read-only), builds and checks the
    add-on in a container with no network, and pushes it to the branch `builds` here (`push.sh`).
-2. **07:17 UTC, on GitHub** (`.github/workflows/daily.yml`): takes that build and checks it: sha256, both folders, made today, no
-   price over 30 days old. Then it uploads it to CurseForge with its changelog. It looks again at 09:43, and uploads nothing twice:
-   a ref `refs/curseforge/<version>` (not a tag) marks the one that is up.
+2. **05:03 and 17:03, on GitHub** (`.github/workflows/daily.yml`): takes that build and checks it: sha256, both folders, made when it was due, no
+   price over 30 days old. Then it uploads it to CurseForge with its changelog. It looks again at 06:33 and 18:33, and uploads nothing twice:
+   a ref `refs/curseforge/<version>` (not a tag) marks the one that is up. GitHub can start a run some minutes late.
+
+Versions are the prices' day and half: `2026.12.18.1` in the morning, `2026.12.18.2` in the afternoon.
 
 Newest build: the `builds` branch (`latest.json`, the zip, the changelog `.md`).
 
 **When it goes wrong**, the GitHub run fails and GitHub emails the owner: no build came, it is late, it fails a check, or
 CurseForge refused it. On the server, see `/srv/jam-tools-prices/runs.log`. To try again: `systemctl start jam-tools-prices`
-there, then Actions > Daily prices > Run workflow. The one thing that sends no email is GitHub not starting either of its runs.
+there, then Actions > Prices > Run workflow. The one thing that sends no email is GitHub not starting any of its runs.
 
 ## Settings on GitHub (Settings > Secrets and variables > Actions)
 
@@ -42,9 +44,9 @@ on the server. Whoever has it can change this repository, so can also reach the 
 
 Blizzard's API terms let nothing from the API be kept for more than 30 days.
 
-- No prices are ever on `main`. `builds` is always a single commit with no history, replaced whole each day.
-- If a day's build doesn't come, the GitHub run deletes `builds` before its oldest price passes 30 days.
-- The server keeps only its newest build, and deletes it at the second failed day's run.
+- No prices are ever on `main`. `builds` is always a single commit with no history, replaced whole each time.
+- If builds stop coming, the GitHub run deletes `builds` before its oldest price passes 30 days.
+- The server keeps only its newest build, and deletes it once two days have passed without another.
 
 What this can't promise:
 
@@ -61,7 +63,7 @@ Node, no packages to install. `npm test` runs the tests.
 - `node tools/server-prices.js`, then `node tools/build-prices.js data/server-snaps`: a build here, in `build/`.
 - `node server/prices/deploy.js`: puts the code in `server/prices/` and `tools/` on the server. Needed after any change to it, and
   after a game patch: set the new Interface number in `data/addon.json` first.
-- `tools/collect-prices.js`: collects prices straight from Blizzard's API, without the server. Not used by the daily run; `--find`
+- `tools/collect-prices.js`: collects prices straight from Blizzard's API, without the server. Not used by the twice-daily run; `--find`
   picked our Auction House (`data/price-houses.json`).
 
 Git-ignored: `secrets/` (the server's address in `prices-server.txt`; a Battle.net key in `battlenet.env` for the collector only),

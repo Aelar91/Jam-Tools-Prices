@@ -1,6 +1,6 @@
 # /etc/systemd/system/jam-tools-prices.service on vps-public: one build of Jam Tools Prices (jam-tools-prices.sh).
 [Unit]
-Description=Jam Tools Prices, the daily build
+Description=Jam Tools Prices, the build (twice a day)
 After=docker.service
 Requires=docker.service
 

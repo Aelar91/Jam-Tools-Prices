@@ -1,6 +1,6 @@
 'use strict';
-// What the daily GitHub run does (.github/workflows/daily.yml), on a folder that holds the branch `builds`:
-//   node tools/publish.js check <folder>     is today's build there, whole, and no price in it over 30 days old?
+// What the GitHub run does, twice a day (.github/workflows/daily.yml), on a folder that holds the branch `builds`:
+//   node tools/publish.js check <folder>     is the newest due build there, whole, and no price in it over 30 days old?
 //   node tools/publish.js upload <folder>    the same, then put it on CurseForge
 // For upload: CURSEFORGE_TOKEN (a GitHub secret), CURSEFORGE_PROJECT_ID and JAM_TOOLS_SLUG (GitHub variables).
 // CurseForge's upload API: support.curseforge.com, article 9000197321 (read 2026-12-17).
@@ -12,11 +12,20 @@ const path = require('node:path');
 const { open } = require('./get-prices');
 
 const DAY = 86400, MONTH = 30 * DAY;
-const DUE = 6.5 * 3600, GRACE = 1800;		// the server builds at 06:30 UTC (jam-tools-prices.timer), and has half an hour for it
+const DUE = [4, 16].map((h) => h * 3600 + 2400), GRACE = 1200;		// the server builds at 04:40 and 16:40 UK time (jam-tools-prices.timer), and has 20 minutes for it
 const SITE = 'https://wow.curseforge.com';
 const FOREVER = 88568;		// CurseForge's number for WoW: Forever's versions (BigWigsMods/packager release.sh)
 
-const lastDue = (now) => Math.floor((now - GRACE - DUE) / DAY) * DAY + DUE;
+// when the newest build that should be here by now was due. UK time is UTC, or an hour ahead of it in summer.
+const UK = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', hourCycle: 'h23' });
+function lastDue(now) {
+	const today = Math.floor(now / DAY) * DAY, all = [];
+	for (const d of [-2, -1, 0, 1]) for (const due of DUE) for (const ahead of [0, 3600]) {
+		const t = today + d * DAY + due - ahead;
+		if (Number(UK.format(t * 1000)) === Math.floor(due / 3600) && t <= now - GRACE) all.push(t);
+	}
+	return Math.max(...all);
+}
 
 // the build in the folder, or an error that says what is wrong with it
 function check(dir, now = Math.floor(Date.now() / 1000)) {
@@ -24,7 +33,7 @@ function check(dir, now = Math.floor(Date.now() / 1000)) {
 	if (!fs.existsSync(file)) throw new Error('there is no build on GitHub: the server has sent none');
 	const latest = JSON.parse(fs.readFileSync(file, 'utf8'));
 	const v = latest.version;
-	if (!/^\d{4}\.\d\d\.\d\d$/.test(v) || latest.file !== `JamTools_Prices-${v}.zip` || latest.changelog !== `JamTools_Prices-${v}.md`) throw new Error('latest.json is not right');
+	if (!/^\d{4}\.\d\d\.\d\d(\.[12])?$/.test(v) || latest.file !== `JamTools_Prices-${v}.zip` || latest.changelog !== `JamTools_Prices-${v}.md`) throw new Error('latest.json is not right');
 	const zip = fs.readFileSync(path.join(dir, latest.file));
 	const files = Object.fromEntries(open(zip, latest).map((f) => [f.name, f.data.toString('utf8')]));
 	const toc = (d) => files[`${d}/${d}.toc`];
@@ -40,11 +49,11 @@ function check(dir, now = Math.floor(Date.now() / 1000)) {
 	if (!/Blizzard/.test(changelog)) throw new Error('the changelog does not name Blizzard as the source');
 	const late = latest.built < lastDue(now);
 	const old = now - oldest;
-	// (late and over 30 days before the next day's run: not to be kept)
+	// (late, and over 30 days before the run after next, in case the next one isn't started: not to be kept)
 	const purge = old > MONTH || (late && old > MONTH - DAY);
 	const fail = (why) => { throw Object.assign(new Error(why), { purge }); };
 	if (old > MONTH) fail(`the oldest price is ${(old / DAY).toFixed(1)} days old`);
-	if (late) fail(`today's build has not come from the server. The newest is ${v}, made ${new Date(latest.built * 1000).toISOString().slice(0, 16)}Z`);
+	if (late) fail(`the newest build due has not come from the server. The newest is ${v}, made ${new Date(latest.built * 1000).toISOString().slice(0, 16)}Z`);
 	if (now - latest.at > 1.5 * DAY) fail('the newest prices are over 36 hours old');
 	return { latest, zip, iface, changelog, oldest };
 }

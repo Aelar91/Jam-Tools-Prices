@@ -1,9 +1,10 @@
-# /etc/systemd/system/jam-tools-prices.timer: every day at 06:30 UTC, after Raid Tools' own runs at 04:00 and 05:00.
+# /etc/systemd/system/jam-tools-prices.timer: 04:40 and 16:40 UK time, so GitHub has the build to
+# put on CurseForge at about 5am and 5pm (.github/workflows/daily.yml). The times are also in tools/publish.js.
 [Unit]
-Description=Jam Tools Prices, every day
+Description=Jam Tools Prices, twice a day
 
 [Timer]
-OnCalendar=*-*-* 06:30:00 UTC
+OnCalendar=*-*-* 04,16:40:00 Europe/London
 Persistent=true
 
 [Install]

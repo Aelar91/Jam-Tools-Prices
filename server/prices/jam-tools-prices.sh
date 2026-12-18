@@ -1,8 +1,8 @@
 #!/bin/bash
-# /usr/local/sbin/jam-tools-prices on vps-public: the daily Jam Tools Prices (the repository Jam-Tools-Prices, server/prices/).
+# /usr/local/sbin/jam-tools-prices on vps-public: Jam Tools Prices, twice a day (the repository Jam-Tools-Prices, server/prices/).
 # Reads the last month of prices from the Raid Tools site's database (read-only, in its container), then builds and checks
 # the addon in a container of its own with no network, and sends it to GitHub (push.sh),
-# whose own daily run puts it on CurseForge. Only /srv/jam-tools-prices is written:
+# whose own runs, at 05:03 and 17:03, put it on CurseForge. Only /srv/jam-tools-prices is written:
 #   app/     the code, as server/prices/deploy.js put it
 #   builds/  the newest build and latest.json
 #   github-key  the deploy key for that one repository

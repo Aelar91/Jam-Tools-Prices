@@ -1,5 +1,5 @@
 'use strict';
-// The daily Jam Tools Prices, on the server (server/prices/jam-tools-prices.sh runs it in a container with no network):
+// Jam Tools Prices twice a day, on the server (server/prices/jam-tools-prices.sh runs it in a container with no network):
 //   node server/prices/daily.js <readings, from read.js> <builds folder>
 // It builds the addon from the readings and puts it in the builds folder only when every check passes; otherwise it says
 // why and stops, and the build before stays the newest:
@@ -9,6 +9,7 @@
 // Beside each zip is its changelog (.md), which CurseForge wants of every file: what changed since the version before.
 // latest.json names the newest: { file, changelog, version, from (the at of the version before), at, built, items, readings (the week's), days (before it), bytes, sha256 }. Only the newest build is kept,
 // and not once two days have gone by without another: its oldest prices are then near 30 days (Blizzard's API terms).
+// A version is its prices' day and half of it (UTC): 2026.12.18.1, then 2026.12.18.2 (no half before 2026-12-18).
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -19,7 +20,7 @@ const { zip } = require('../../tools/lib/zip');
 
 const HOUR = 3600, DAY = 86400;
 const KEEP = 1, OLDEST = 1.9 * DAY, FRESH = 3 * HOUR, HOURS = 120, FEWER = 0.9;
-const NAME = /^JamTools_Prices-(\d{4})\.(\d\d)\.(\d\d)\.(zip|md)$/;
+const NAME = /^JamTools_Prices-(\d{4})\.(\d\d)\.(\d\d)(?:\.([12]))?\.(zip|md)$/;
 const MOVED = 0.05;
 
 // what is wrong with one market's readings, or nothing
@@ -60,6 +61,7 @@ function check(files, by) {
 // what is new since the version whose newest reading was at `from` (nothing said of it when there is none, or it is too old)
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const day = (at) => { const d = new Date(at * 1000); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
+const time = (at) => new Date(at * 1000).toISOString().slice(11, 16);
 const num = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
 function changelog(by, from) {
 	const out = [];
@@ -67,11 +69,11 @@ function changelog(by, from) {
 		const newest = snaps[snaps.length - 1], d = new Date(newest.at * 1000), now = newest.prices;
 		const was = from && from < newest.at && snaps.find((s) => s.at === from && !s.day);
 		const ids = Object.keys(now);
-		out.push(`**${name.split('/').join(', ')}:** prices up to ${day(newest.at)} ${d.getUTCFullYear()}, ${d.toISOString().slice(11, 16)} UTC.`, '');
+		out.push(`**${name.split('/').join(', ')}:** prices up to ${day(newest.at)} ${d.getUTCFullYear()}, ${time(newest.at)} UTC.`, '');
 		if (was) {
 			const old = was.prices, both = ids.filter((id) => old[id]);
 			const up = both.filter((id) => now[id] >= old[id] * (1 + MOVED)).length, down = both.filter((id) => now[id] <= old[id] * (1 - MOVED)).length;
-			out.push(`Since the last version (${day(was.at)}):`, '',
+			out.push(`Since the last version (${day(was.at)}, ${time(was.at)} UTC):`, '',
 				`- ${num(up)} items went up in price by 5% or more, and ${num(down)} went down.`,
 				`- ${num(ids.length - both.length)} items came up for sale, and ${num(Object.keys(old).length - both.length)} are no longer for sale.`);
 		}
@@ -81,8 +83,10 @@ function changelog(by, from) {
 }
 
 function tidy(dir, now) {
-	const all = fs.readdirSync(dir).filter((f) => NAME.test(f)).sort().reverse();
-	const kept = [...new Set(all.map((f) => f.replace(/\w+$/, '')))];
+	const all = fs.readdirSync(dir).filter((f) => NAME.test(f));
+	// (newest first; a name with no half is older than that day's two)
+	const when = (f) => { const [, y, m, d, half] = f.match(NAME); return Number(y + m + d + (half || 0)); };
+	const kept = [...new Set(all.sort((a, b) => when(b) - when(a)).map((f) => f.replace(/\w+$/, '')))];
 	all.forEach((f) => {
 		const [, y, m, d] = f.match(NAME);
 		if (kept.indexOf(f.replace(/\w+$/, '')) >= KEEP || now - Date.UTC(y, m - 1, d) / 1000 > OLDEST) fs.unlinkSync(path.join(dir, f));
@@ -108,7 +112,7 @@ function daily(text, dir, houses, now = Math.floor(Date.now() / 1000)) {
 	const data = zip(Object.entries(files).map(([name, t]) => ({ name, data: Buffer.from(t) })));
 	const latest = {
 		file: `JamTools_Prices-${version}.zip`, changelog: `JamTools_Prices-${version}.md`, version,
-		// (made again the same day: the same version, so still against the one before it)
+		// (made again in the same half of a day: the same version, so still against the one before it)
 		from: (old.version === version ? old.from : old.at) || null, at: Math.max(...made.map(([, m]) => m.at)), built: now,
 		items: Object.fromEntries(made.map(([k, m]) => [k, m.n])), readings: snaps.filter((s) => !s.day).length, days: snaps.filter((s) => s.day).length,
 		bytes: data.length, sha256: crypto.createHash('sha256').update(data).digest('hex'),

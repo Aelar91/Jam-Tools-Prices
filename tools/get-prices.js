@@ -39,10 +39,10 @@ if (require.main === module) {
 	try {
 		const server = address();
 		const latest = JSON.parse(ssh(server, `cat ${BUILDS}latest.json`));
-		if (!/^JamTools_Prices-\d{4}\.\d\d\.\d\d\.zip$/.test(latest.file)) throw new Error('latest.json names no build');
+		if (!/^JamTools_Prices-\d{4}\.\d\d\.\d\d(\.[12])?\.zip$/.test(latest.file)) throw new Error('latest.json names no build');
 		const age = (Date.now() / 1000 - latest.at) / 3600;
 		console.log(`${latest.version}: ${Object.entries(latest.items).map(([k, n]) => `${k} ${n} items`).join(', ')}, prices up to ${age.toFixed(1)} hours ago`);
-		if (age > 36) console.log('This is an old build: the daily one has not worked since. See /srv/jam-tools-prices/runs.log on the server.');
+		if (age > 36) console.log('This is an old build: the server has made none since. See /srv/jam-tools-prices/runs.log on the server.');
 		if (!process.argv.includes('--look')) {
 			install(open(Buffer.from(ssh(server, `base64 ${BUILDS}${latest.file}`), 'base64'), latest), ADDONS);
 			console.log('Installed. /reload in the game.');

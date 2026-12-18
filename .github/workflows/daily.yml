@@ -1,11 +1,14 @@
-# Takes the build the server sent today (branch `builds`), checks it, and puts it on CurseForge once.
+# Twice a day, at about 5am and 5pm UK time: takes the build the server sent (branch `builds`), checks it, and puts it on CurseForge once.
 # It fails, and GitHub emails the owner, when the build is missing, late or wrong, or CurseForge refuses it.
-# The second time of day is for a GitHub run that was skipped, or a first one that failed; it uploads nothing twice.
-name: Daily prices
+# The second go, an hour and a half later, is for a GitHub run that was skipped, or a first one that failed; it uploads nothing twice.
+name: Prices
 on:
   schedule:
-    - cron: '17 7 * * *'
-    - cron: '43 9 * * *'
+    # (the server builds at 04:40 and 16:40: server/prices/jam-tools-prices.timer)
+    - cron: '3 5,17 * * *'
+      timezone: Europe/London
+    - cron: '33 6,18 * * *'
+      timezone: Europe/London
   workflow_dispatch:
 permissions:
   contents: write

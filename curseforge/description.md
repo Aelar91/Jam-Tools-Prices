@@ -19,7 +19,7 @@ On github.com/Aelar91/Jam-Tools-Prices, Settings, Secrets and variables, Actions
 7. Secret `CURSEFORGE_TOKEN`: that token.
 8. Variable `JAM_TOOLS_SLUG`: the last part of Jam Tools' CurseForge address.
 9. Variable `CURSEFORGE_PROJECT_ID`: the new project's number. **This switches uploads on.**
-10. Actions, Daily prices, **Run workflow**: the first upload. After that it is every day by itself.
+10. Actions, Prices, **Run workflow**: the first upload. After that it is twice a day by itself, about 5am and 5pm UK time.
 
 Then, in the Jam Tools project, add Jam Tools Prices as an **Optional dependency**. Now and then, archive or delete the old files
 (README.md, "Keeping nothing over 30 days").
@@ -30,7 +30,7 @@ Jam Tools Prices
 
 ## Summary (one line)
 
-A month of Auction House prices for Jam Tools, updated every day. EU PvE realms, Horde side.
+A month of Auction House prices for Jam Tools, updated twice a day. EU PvE realms, Horde side.
 
 ## Project settings
 
@@ -42,7 +42,7 @@ A month of Auction House prices for Jam Tools, updated every day. EU PvE realms,
 
 ## Changelog of a file
 
-The daily build writes it, and the upload sends it.
+The build writes it, and the upload sends it.
 
 ## Description
 
@@ -62,7 +62,7 @@ When you scan the Auction House yourself and your price is newer, Jam Tools uses
 ### Good to know
 
 - **It needs Jam Tools.** On its own it shows nothing.
-- **Updated once a day.** An add-on can't fetch anything while you play, so the prices are as old as your last update. Jam Tools
+- **Updated twice a day**, at about 5am and 5pm UK time. An add-on can't fetch anything while you play, so the prices are as old as your last update. Jam Tools
   shows their age.
 - **The first time, restart the game.** After that, `/reload` or logging in picks up each update.
 - **"Lowest" leaves out bait.** The cheapest 5% of an item's stock is passed over, so one or two odd listings don't set its price.

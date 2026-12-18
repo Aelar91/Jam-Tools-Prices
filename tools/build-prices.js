@@ -90,7 +90,8 @@ function make(by, note) {
 	const made = names.map((k) => [k, market(by[k])]);
 	const at = Math.max(...made.map(([, m]) => m.at));
 	const d = new Date(at * 1000);
-	const ver = [d.getUTCFullYear(), String(d.getUTCMonth() + 1).padStart(2, '0'), String(d.getUTCDate()).padStart(2, '0')].join('.');
+	// (two a day: .1 from the morning's prices, .2 from the afternoon's. CurseForge and the players' apps need each to differ)
+	const ver = [d.getUTCFullYear(), String(d.getUTCMonth() + 1).padStart(2, '0'), String(d.getUTCDate()).padStart(2, '0'), d.getUTCHours() < 12 ? 1 : 2].join('.');
 	// (Blizzard's API terms: it is named as the source)
 	const words = String(note || "Prices: Blizzard Entertainment's API").replace(/[^\w .,:'()-]/g, '');
 	const prices = `-- Auction House prices, made by tools/build-prices.js. For each item: its price and its average.\nJamToolsPrices = { format = 1, note = "${words}", markets = {\n${made.map(([k, m]) => `["${k}"] = { at = ${m.at}, n = ${m.n}, days = ${m.days}, s = "${m.summary}" },`).join('\n')}\n} }\n`;
