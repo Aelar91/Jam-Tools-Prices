@@ -1,0 +1,15 @@
+{
+	"file": "JamTools_Prices-2026.12.19.2.zip",
+	"changelog": "JamTools_Prices-2026.12.19.2.md",
+	"version": "2026.12.19.2",
+	"from": 1797652953,
+	"at": 1797696167,
+	"built": 1797698440,
+	"items": {
+		"EU/PvE/Horde": 7389
+	},
+	"readings": 165,
+	"days": 23,
+	"bytes": 2054225,
+	"sha256": "60a1bc794d26842968f1b76579b26a7fc2c1bfb65974adf75456621ccab560ea"
+}
