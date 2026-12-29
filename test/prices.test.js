@@ -129,7 +129,7 @@ test('daily prices: built when every check passes, the build before kept when on
 	const text = ({ skip = () => false, items = 100, at = now - 600 } = {}) => Array.from({ length: 169 }, (_, i) => 168 - i).filter((h) => !skip(h))
 		.map((h) => '114 ' + (at - h * 3600) + ' ' + Array.from({ length: items }, (_, k) => (k + 1) + ':' + (100 + ((h * 7 + k) % 13))).join(',')).join('\n');
 	const l = daily(text(), dir, H, now);
-	assert.equal(l.file, 'JamTools_Prices-2026.12.16.2.zip'); assert.deepEqual(l.items, { 'EU/PvE/Horde': 100 }); assert.equal(l.readings, 169);
+	assert.equal(l.file, 'JamTools_Prices-2026.12.16.16.zip'); assert.deepEqual(l.items, { 'EU/PvE/Horde': 100 }); assert.equal(l.readings, 169);
 	const said = () => fs.readFileSync(path.join(dir, 'latest.json'), 'utf8'), was = said();
 	assert.throws(() => daily(text({ at: now - 4 * 3600 }), dir, H, now), /4\.0 hours old/);
 	assert.throws(() => daily(text({ skip: (h) => h > 20 && h < 80 }), dir, H, now), /only 109 of the week's 168/);
@@ -148,15 +148,15 @@ test('daily prices: built when every check passes, the build before kept when on
 	daily(text(), two, H, now);
 	for (const again of [0, 1]) {
 		const n = daily(text({ at: later - 600, items: 101 }), two, H, later);
-		assert.equal(n.from, l.at); assert.equal(n.version, '2026.12.17.2');
+		assert.equal(n.from, l.at); assert.equal(n.version, '2026.12.17.16');
 		assert.match(fs.readFileSync(path.join(two, n.changelog), 'utf8'), /Since the last version \(16 December, \d\d:\d\d UTC\)[^]* 101 items are for sale/, 'run ' + again);
 	}
-	// the morning's and the afternoon's are two versions, the newer kept, also over one named before there were two
+	// each hour's prices are a version, the newer kept (.16 over .5), also over one named before there were several a day
 	const half = tmp(), am = now - 11 * 3600;
 	fs.writeFileSync(path.join(half, 'JamTools_Prices-2026.12.16.zip'), '');
-	assert.equal(daily(text({ at: am - 600 }), half, H, am).version, '2026.12.16.1');
+	assert.equal(daily(text({ at: am - 600 }), half, H, am).version, '2026.12.16.5');
 	const pm = daily(text(), half, H, now);
-	assert.equal(pm.version, '2026.12.16.2'); assert.equal(pm.from, am - 600);
+	assert.equal(pm.version, '2026.12.16.16'); assert.equal(pm.from, am - 600);
 	assert.deepEqual(fs.readdirSync(half).sort(), [pm.changelog, pm.file, 'latest.json']);
 	// a month: the days before the week are in it, not counted as hours, and none over 30 days
 	const days = [40, 29, 20, 8].map((d) => '114 ' + (now - 600 - d * 86400) + ' day 5:777').join('\n') + '\n';
@@ -210,7 +210,7 @@ test('daily prices: what goes to the server is only its own code, and no secret'
 });
 
 // the daily run on GitHub (tools/publish.js, server/prices/push.sh) -----------------------------------------------------
-const D = 86400, DUE = 1797482400;		// 2026-12-17 04:40, in the UK too
+const D = 86400, DUE = 1797482400;		// 2026-12-17 04:40 UTC
 const madeAt = (dir, { built = DUE + 33, span = 28.6 } = {}) => {
 	const { make } = require('../tools/build-prices');
 	const { zip } = require('../tools/lib/zip');
@@ -225,16 +225,22 @@ const madeAt = (dir, { built = DUE + 33, span = 28.6 } = {}) => {
 };
 test('publish: a good build passes; a missing, late, old or changed one does not', () => {
 	const { check, lastDue } = require('../tools/publish');
-	const H12 = 43200, july = Date.UTC(2027, 6, 1, 3, 40) / 1000;
-	assert.equal(lastDue(DUE + 1380), DUE, 'at 05:03'); assert.equal(lastDue(DUE + 60), DUE - H12); assert.equal(lastDue(DUE + H12 + 1380), DUE + H12); assert.equal(lastDue(DUE + 23.9 * 3600), DUE + H12);
-	assert.equal(lastDue(july + 1380), july, 'an hour ahead in summer'); assert.equal(lastDue(july + 60), july - H12);
+	const H3 = 3 * 3600;
+	assert.equal(lastDue(DUE + 1380), DUE, 'at 05:03'); assert.equal(lastDue(DUE + 60), DUE - H3); assert.equal(lastDue(DUE + 6780), DUE, 'at 06:33');
+	assert.equal(lastDue(DUE + H3 + 1380), DUE + H3); assert.equal(lastDue(DUE + 21 * 3600 + 1380), DUE + 7 * H3, 'over midnight');
+	// the server's timer, GitHub's runs and the check name the same times
+	const at = fs.readFileSync(path.join(ROOT, 'server/prices/jam-tools-prices.timer'), 'utf8').match(/^OnCalendar=\*-\*-\* (\d\d)\/3:(\d\d):00 UTC$/m);
+	assert.equal(at[1] * 3600 + at[2] * 60, DUE % H3);
+	const crons = [...fs.readFileSync(path.join(ROOT, '.github/workflows/daily.yml'), 'utf8').matchAll(/cron: '(\d+) (?:(\d)-23|\*)\/3 \* \* \*'/g)].map((m) => (m[2] || 0) * 3600 + m[1] * 60);
+	assert.equal(crons.length, 2);
+	for (const c of crons) for (let h = 0; h < 8; h++) { const t = DUE - DUE % D + c + h * H3, since = t - lastDue(t); assert.ok(since >= 1200 && since < H3 - 1800, 'a run just after a build, not just before the next'); }
 	const dir = tmp();
 	assert.throws(() => check(dir, DUE), /no build on GitHub/);
 	const l = madeAt(dir);
 	const b = check(dir, DUE + 2800);
-	assert.equal(b.iface, '16001'); assert.equal(b.latest.version, '2026.12.17.1');
-	check(dir, DUE + 12 * 3600);
-	assert.throws(() => check(dir, DUE + 43200 + 1380), /has not come/, 'the afternoon\'s is missed too');
+	assert.equal(b.iface, '16001'); assert.equal(b.latest.version, '2026.12.17.4');
+	check(dir, DUE + H3 + 1100);
+	assert.throws(() => check(dir, DUE + H3 + 1380), (e) => /has not come/.test(e.message) && !e.purge, 'the next one is missed: late, but kept for now');
 	// the next day with no new one: late, and deleted as its oldest prices would pass 30 days before the day after
 	assert.throws(() => check(dir, DUE + D + 2800), (e) => /has not come from the server/.test(e.message) && e.purge);
 	const young = tmp(); madeAt(young, { span: 10 });
@@ -272,7 +278,7 @@ test('push: the branch is one commit with no parent, however often it is sent', 
 	const posix = (p) => p.replace(/\\/g, '/');
 	const push = () => execFileSync(process.env.TEST_BASH || 'bash', [posix(path.join(ROOT, 'server/prices/push.sh')), posix(dir), posix(repo)], { encoding: 'utf8' });
 	madeAt(dir, { built: DUE - D }); push();
-	const l = madeAt(dir); assert.match(push(), /2026\.12\.17\.1 is on GitHub/);
+	const l = madeAt(dir); assert.match(push(), /2026\.12\.17\.4 is on GitHub/);
 	assert.equal(git('rev-list', '--count', 'builds'), '1');
 	assert.deepEqual(git('ls-tree', '--name-only', 'builds').split('\n').sort(), [l.changelog, l.file, 'latest.json'].sort());
 });

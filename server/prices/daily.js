@@ -1,5 +1,5 @@
 'use strict';
-// Jam Tools Prices twice a day, on the server (server/prices/jam-tools-prices.sh runs it in a container with no network):
+// Jam Tools Prices every 3 hours, on the server (server/prices/jam-tools-prices.sh runs it in a container with no network):
 //   node server/prices/daily.js <readings, from read.js> <builds folder>
 // It builds the addon from the readings and puts it in the builds folder only when every check passes; otherwise it says
 // why and stops, and the build before stays the newest:
@@ -9,7 +9,7 @@
 // Beside each zip is its changelog (.md), which CurseForge wants of every file: what changed since the version before.
 // latest.json names the newest: { file, changelog, version, from (the at of the version before), at, built, items, readings (the week's), days (before it), bytes, sha256 }. Only the newest build is kept,
 // and not once two days have gone by without another: its oldest prices are then near 30 days (Blizzard's API terms).
-// A version is its prices' day and half of it (UTC): 2026.12.18.1, then 2026.12.18.2 (no half before 2026-12-18).
+// A version is its prices' day and hour (UTC): 2026.12.30.4, then 2026.12.30.7 (before 2026-12-30, .1 and .2 were the halves of the day).
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -20,7 +20,7 @@ const { zip } = require('../../tools/lib/zip');
 
 const HOUR = 3600, DAY = 86400;
 const KEEP = 1, OLDEST = 1.9 * DAY, FRESH = 3 * HOUR, HOURS = 120, FEWER = 0.9;
-const NAME = /^JamTools_Prices-(\d{4})\.(\d\d)\.(\d\d)(?:\.([12]))?\.(zip|md)$/;
+const NAME = /^JamTools_Prices-(\d{4})\.(\d\d)\.(\d\d)(?:\.(\d\d?))?\.(zip|md)$/;
 const MOVED = 0.05;
 
 // what is wrong with one market's readings, or nothing
@@ -84,8 +84,8 @@ function changelog(by, from) {
 
 function tidy(dir, now) {
 	const all = fs.readdirSync(dir).filter((f) => NAME.test(f));
-	// (newest first; a name with no half is older than that day's two)
-	const when = (f) => { const [, y, m, d, half] = f.match(NAME); return Number(y + m + d + (half || 0)); };
+	// (newest first; a name with no hour is older than that day's others)
+	const when = (f) => { const [, y, m, d, hour] = f.match(NAME); return Number(y + m + d + (hour || '').padStart(2, '0')); };
 	const kept = [...new Set(all.sort((a, b) => when(b) - when(a)).map((f) => f.replace(/\w+$/, '')))];
 	all.forEach((f) => {
 		const [, y, m, d] = f.match(NAME);
@@ -112,7 +112,7 @@ function daily(text, dir, houses, now = Math.floor(Date.now() / 1000)) {
 	const data = zip(Object.entries(files).map(([name, t]) => ({ name, data: Buffer.from(t) })));
 	const latest = {
 		file: `JamTools_Prices-${version}.zip`, changelog: `JamTools_Prices-${version}.md`, version,
-		// (made again in the same half of a day: the same version, so still against the one before it)
+		// (made again from the same hour's prices: the same version, so still against the one before it)
 		from: (old.version === version ? old.from : old.at) || null, at: Math.max(...made.map(([, m]) => m.at)), built: now,
 		items: Object.fromEntries(made.map(([k, m]) => [k, m.n])), readings: snaps.filter((s) => !s.day).length, days: snaps.filter((s) => s.day).length,
 		bytes: data.length, sha256: crypto.createHash('sha256').update(data).digest('hex'),

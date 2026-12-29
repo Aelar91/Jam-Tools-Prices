@@ -1,7 +1,7 @@
 # Jam Tools Prices
 
 A month of Auction House prices for the World of Warcraft: Forever add-on **Jam Tools**: EU, PvE, Horde. It is an add-on of its
-own so that new prices twice a day don't mean a new Jam Tools each time. On its own it shows nothing.
+own so that new prices every 3 hours don't mean a new Jam Tools each time. On its own it shows nothing.
 
 One zip, two folders. Jam Tools reads them, so their format must not change without it:
 
@@ -10,15 +10,16 @@ One zip, two folders. Jam Tools reads them, so their format must not change with
 
 The prices are from Blizzard Entertainment's API.
 
-## Twice a day (UK time, summer and winter)
+## Every 3 hours (UTC, summer and winter)
 
-1. **04:40 and 16:40, on the Raid Tools server** (`server/prices/`): reads Raid Tools' price history (read-only), builds and checks the
+1. **01:40, 04:40 and so on to 22:40, on the Raid Tools server** (`server/prices/`): reads Raid Tools' price history (read-only), builds and checks the
    add-on in a container with no network, and pushes it to the branch `builds` here (`push.sh`).
-2. **05:03 and 17:03, on GitHub** (`.github/workflows/daily.yml`): takes that build and checks it: sha256, both folders, made when it was due, no
-   price over 30 days old. Then it uploads it to CurseForge with its changelog. It looks again at 06:33 and 18:33, and uploads nothing twice:
+2. **23 minutes later (02:03, 05:03 ... 23:03), on GitHub** (`.github/workflows/daily.yml`): takes that build and checks it: sha256, both folders, made when it was due, no
+   price over 30 days old. Then it uploads it to CurseForge with its changelog. It looks again an hour and a half after that, and uploads nothing twice:
    a ref `refs/curseforge/<version>` (not a tag) marks the one that is up. GitHub can start a run some minutes late.
 
-Versions are the prices' day and half: `2026.12.18.1` in the morning, `2026.12.18.2` in the afternoon.
+Versions are the prices' day and hour, UTC: `2026.12.30.4`, then `2026.12.30.7`. The times are in three places, which must agree:
+`server/prices/jam-tools-prices.timer`, `.github/workflows/daily.yml` and `tools/publish.js`.
 
 Newest build: the `builds` branch (`latest.json`, the zip, the changelog `.md`).
 
@@ -52,7 +53,7 @@ What this can't promise:
 
 - **GitHub** may keep replaced commits for a while, out of sight. It says no date. GitHub Support can clear them when asked.
 - **CurseForge** keeps every uploaded file, and its upload API has no way to delete one. Old files have to be archived or deleted by
-  hand on the project's Files page. Archiving only hides a file; CurseForge keeps it.
+  hand on the project's Files page: about 8 a day, 240 a month. Archiving only hides a file; CurseForge keeps it.
 - **Players** keep what they installed until they update. Jam Tools stops showing prices over 30 days old.
 
 ## Working on it
@@ -63,7 +64,7 @@ Node, no packages to install. `npm test` runs the tests.
 - `node tools/server-prices.js`, then `node tools/build-prices.js data/server-snaps`: a build here, in `build/`.
 - `node server/prices/deploy.js`: puts the code in `server/prices/` and `tools/` on the server. Needed after any change to it, and
   after a game patch: set the new Interface number in `data/addon.json` first.
-- `tools/collect-prices.js`: collects prices straight from Blizzard's API, without the server. Not used by the twice-daily run; `--find`
+- `tools/collect-prices.js`: collects prices straight from Blizzard's API, without the server. Not used by the 3-hourly run; `--find`
   picked our Auction House (`data/price-houses.json`).
 
 Git-ignored: `secrets/` (the server's address in `prices-server.txt`; a Battle.net key in `battlenet.env` for the collector only),
