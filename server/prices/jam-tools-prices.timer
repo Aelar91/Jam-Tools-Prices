@@ -1,10 +1,11 @@
-# /etc/systemd/system/jam-tools-prices.timer: 04:40 and 16:40 UK time, so GitHub has the build to
-# put on CurseForge at about 5am and 5pm (.github/workflows/daily.yml). The times are also in tools/publish.js.
+# /etc/systemd/system/jam-tools-prices.timer: every 3 hours, 01:40 to 22:40 UTC, so GitHub has the build to
+# put on CurseForge from 23 minutes later (.github/workflows/daily.yml). The times are also in tools/publish.js.
+# (UTC, not UK time: 01:40 is not there on the night the clocks go forward, and systemd gives up on a time like that)
 [Unit]
-Description=Jam Tools Prices, twice a day
+Description=Jam Tools Prices, every 3 hours
 
 [Timer]
-OnCalendar=*-*-* 04,16:40:00 Europe/London
+OnCalendar=*-*-* 01/3:40:00 UTC
 Persistent=true
 
 [Install]
